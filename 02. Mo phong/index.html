@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mô phỏng 268_convert_font — duyệt chức năng</title>
+<meta name="claude:search" content="Bản mô phỏng tương tác của một công cụ LISP cho AutoCAD: gồm hộp thoại chính và sáu chức năng (đổi font TCVN3 sang Unicode, chuẩn hóa layer, chỉnh cỡ chữ theo tỷ lệ in, chỉnh theo vùng chọn, quét và cài font, cấu hình). Mỗi chức năng có bản vẽ mẫu trước và sau, dòng lệnh giả lập và nút Duyệt hoặc Cần sửa. Giao diện sáng, thẻ trắng, dòng lệnh nền tối.">
+<link rel="stylesheet" href="fonts/inter.css">
+<style>
+:root{--bg:#f4f5f7;--card:#fff;--ink:#1c2230;--mut:#667085;--line:#e1e4ea;--acc:#2457d6;--ok:#16794c;--okbg:#e4f5ec;--no:#b42318;--nobg:#fdeceb;--cad:#1b1f27}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;font-size:14px;color:var(--ink);background:var(--bg)}
+code,.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+header{padding:14px 20px;background:#fff;border-bottom:1px solid var(--line)}
+header h1{margin:0;font-size:17px;font-weight:600}
+header p{margin:3px 0 0;color:var(--mut);font-size:13px}
+.wrap{display:grid;grid-template-columns:260px 1fr;gap:16px;padding:16px;max-width:1280px;margin:auto}
+nav{display:flex;flex-direction:column;gap:6px}
+nav button{text-align:left;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:9px 11px;cursor:pointer;font:inherit;min-height:44px}
+nav button.on{border-color:var(--acc);box-shadow:0 0 0 2px #2457d622}
+nav .cmd{font-weight:600}
+nav .t{display:block;color:var(--mut);font-size:12px;margin-top:2px}
+.chip{float:right;font-size:11px;padding:2px 7px;border-radius:99px;background:#eceff4;color:#4a5365}
+.chip.ok{background:var(--okbg);color:var(--ok)}.chip.no{background:var(--nobg);color:var(--no)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin-bottom:14px}
+.card h2{margin:0 0 6px;font-size:15px;font-weight:600}
+.card h3{margin:12px 0 4px;font-size:13px;font-weight:600;color:var(--mut);text-transform:uppercase;letter-spacing:.03em}
+ul{margin:4px 0;padding-left:18px}li{margin:2px 0}
+.grid2{display:grid;grid-template-columns:1.25fr 1fr;gap:14px}
+.cad{background:var(--cad);border-radius:8px;overflow:hidden;position:relative}
+.cad svg{display:block;width:100%;height:auto}.cad svg text{color:#f0f0f0}
+.cad .tag{position:absolute;bottom:8px;right:8px;background:#0008;color:#fff;font-size:12px;padding:3px 8px;border-radius:5px}
+.term{background:#0e1117;color:#c9d1d9;border-radius:8px;padding:10px 12px;min-height:200px;max-height:300px;overflow:auto;font-size:12.5px;line-height:1.55;white-space:pre-wrap}
+.term .p{color:#7ee787}.term .w{color:#e3b341}.term .g{color:#8b949e}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center}
+button.b{font:inherit;padding:8px 14px;border-radius:8px;border:1px solid var(--line);background:#fff;cursor:pointer;min-height:44px;min-width:44px}
+button.pri{background:var(--acc);color:#fff;border-color:var(--acc)}
+button.ok{background:var(--okbg);color:var(--ok);border-color:#a8dcc0}
+button.no{background:var(--nobg);color:var(--no);border-color:#f3b5b0}
+textarea{width:100%;min-height:60px;font:inherit;border:1px solid var(--line);border-radius:8px;padding:8px;margin-top:8px}
+.dlg{border:1px solid #9aa3b2;background:#eef0f4;border-radius:6px;font-size:13px;box-shadow:0 4px 14px #0002}
+.dlg .tb{background:#3b4a6b;color:#fff;padding:5px 9px;border-radius:5px 5px 0 0;font-weight:600;font-size:12.5px}
+.dlg .bd{padding:10px}
+.dlg table{border-collapse:collapse;width:100%}.dlg td,.dlg th{border:1px solid #c5cad4;padding:4px 7px;text-align:left;background:#fff}.dlg th{background:#e2e6ee}
+.dlg label{display:block;margin:3px 0}
+.dlg .bt{display:flex;gap:6px;justify-content:flex-end;margin-top:8px}
+.dlg .bt span{border:1px solid #8c95a6;background:#fff;padding:3px 14px;border-radius:4px}
+.dlg td.pick{cursor:pointer;user-select:none}.dlg td.pick.on{background:darkgreen;color:#fff}.dlg .hint{font-size:12px;color:#445;margin-bottom:6px}.dlg .btn{cursor:pointer;min-height:30px;display:inline-flex;align-items:center}.dlg .btn:hover{background:#e8ecf5}
+.sum{white-space:pre-wrap;font-size:13px;background:#f8f9fb;border:1px solid var(--line);border-radius:8px;padding:10px}
+.note{font-size:12.5px;color:var(--mut)}
+@media(max-width:859px){.wrap{grid-template-columns:1fr}.grid2{grid-template-columns:1fr}nav{flex-direction:row;overflow:auto}nav button{min-width:150px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Mô phỏng 268_convert_font (lệnh 268CV) — duyệt từng chức năng</h1>
+  <p>Đây là bản mô phỏng (chưa có mã LISP thật). Chọn từng mục bên trái → bấm "Chạy mô phỏng" → xem trước/sau → bấm <b>Duyệt</b> hoặc <b>Cần sửa</b> kèm ghi chú.</p>
+</header>
+<div class="wrap">
+  <nav id="nav"></nav>
+  <main id="main"></main>
+</div>
+
+<script>
+/* ---------- Dữ liệu bản vẽ mẫu ---------- */
+// mỗi chữ: x,y, gốc TCVN3, unicode, loại (tieude|ghichu|kichthuoc), cỡ sai, cỡ đúng
+const TXT = [
+  {x:40, y:36, t:"MÆt b»ng tÇng 1",      u:"Mặt bằng tầng 1",      k:"tieude", bad:9,  ok:17},
+  {x:40, y:56, t:"Tû lÖ 1:100",           u:"Tỷ lệ 1:100",          k:"ghichu", bad:5,  ok:10},
+  {x:120,y:130,t:"Phßng häp",             u:"Phòng họp",            k:"ghichu", bad:20, ok:10},
+  {x:330,y:130,t:"Phßng lµm viÖc",        u:"Phòng làm việc",       k:"ghichu", bad:4,  ok:10},
+  {x:455,y:240,t:"CÇu thang",             u:"Cầu thang",            k:"ghichu", bad:14, ok:10},
+  {x:120,y:290,t:"Bªt«ng cèt thÐp M300",  u:"Bê tông cốt thép M300",k:"ghichu", bad:5,  ok:10},
+  {x:250,y:322,t:"4200",                  u:"4200",                 k:"kichthuoc", bad:11, ok:8},
+  {x:60, y:200,t:"3600",                  u:"3600",                 k:"kichthuoc", bad:3,  ok:8, rot:true}
+];
+function drawCad(font,size,hl,sel){
+  let s='<svg viewBox="0 0 600 340" xmlns="http://www.w3.org/2000/svg"><rect width="600" height="340" fill="#1b1f27"/>';
+  s+='<g stroke="#7fb4ff" stroke-width="1.5" fill="none"><rect x="90" y="90" width="440" height="200"/><line x1="290" y1="90" x2="290" y2="290"/><line x1="290" y1="190" x2="530" y2="190"/><rect x="430" y="200" width="90" height="80" stroke="#8fd19e"/></g>';
+  s+='<g stroke="#e3b341" stroke-width="1"><line x1="90" y1="308" x2="530" y2="308"/><line x1="90" y1="302" x2="90" y2="314"/><line x1="530" y1="302" x2="530" y2="314"/><line x1="72" y1="90" x2="72" y2="290"/></g>';
+  TXT.forEach(e=>{
+    const inSel=!sel||(e.x>=90&&e.x<=290&&e.y>=90&&e.y<=295);const fs=(size&&inSel)?e.ok:e.bad, txt=font?e.u:e.t;
+    const col=(hl==='font'&&font)||(hl==='size'&&size&&inSel)?'#7ee787':'#f0f0f0';
+    const tr=e.rot?` transform="rotate(-90 ${e.x} ${e.y})"`:'';
+    s+=`<text x="${e.x}" y="${e.y}" font-size="${fs}" fill="${col}" font-family="Inter,Arial,sans-serif"${tr}>${txt}</text>`;
+  });
+  if(sel)s+='<rect x="86" y="86" width="208" height="212" fill="#58a6ff22" stroke="#58a6ff" stroke-dasharray="6 4"/>';
+  s+='</svg>';
+  return s;
+}
+
+/* ---------- Các chức năng ---------- */
+const F=[
+{id:'main',cmd:'268CV',title:'Hộp thoại chính (gõ 268CV rồi Enter)',
+ what:'File <b>268_convert_font.lsp</b> nạp một lần. Sau đó chỉ cần gõ <span class="mono">268CV</span> + Enter là hiện hộp thoại bên dưới, nhân viên bấm nút, không phải nhớ lệnh nào khác.',
+ items:['Một lệnh duy nhất: 268CV','Hộp thoại có 6 chức năng bấm chọn (nền xanh đậm khi chọn, bấm lần 2 để bỏ chọn), chọn được nhiều chức năng cùng lúc; bấm Xử lý (nằm bên trái nút Đóng) để chạy lần lượt','Sao lưu file trước khi sửa: MẶC ĐỊNH TẮT. Nếu tích thì lưu bản sao thành file mới có hậu tố fix01; đã có fix01 thì dùng fix02, rồi fix03… (không ghi đè file cũ)','Xref: MẶC ĐỊNH KHÔNG ĐƯỢC SỬA. Chỉ khi tích ô "Cho phép sửa xref riêng" thì các chức năng mới được đụng tới xref, và vẫn hỏi xác nhận trước khi sửa từng lần','Mọi thao tác chạy trong một nhóm UNDO: Một lần Ctrl+Z lùi lại được (trừ phần sửa file xref và đã ghi file)','Sau mỗi chức năng có báo cáo ngắn trong dòng lệnh và có thể lưu CSV','Nạp tự động: Thêm vào Startup Suite (AutoCAD/ZWCAD) hoặc script khởi động (OpenCAD Studio); tôi sẽ viết hướng dẫn từng phần mềm'],
+ state:{font:0,size:0},after:{font:0,size:0},hl:null,
+ term:[['p','Command: 268CV'],['g','268_convert_font v1.0 — đang mở hộp thoại…'],['','(Bấm chọn chức năng trong hộp thoại bên phải rồi bấm Xử lý)']],
+ dlg:`<div class="dlg"><div class="tb">268CV — Chuẩn hóa bản vẽ</div><div class="bd">
+ <div class="hint">Bấm để chọn một hoặc nhiều chức năng (nền xanh đậm). Bấm lần 2 để bỏ chọn.</div>
+ <table class="pk"><tr><td class="pick">1. Đổi font TCVN3/VNI → Unicode</td></tr><tr><td class="pick">2. Chuẩn hóa layer (tiền tố TK268_)</td></tr><tr><td class="pick">3. Chỉnh cỡ chữ — cả bản vẽ</td></tr><tr><td class="pick">4. Chỉnh cỡ chữ — theo vùng chọn</td></tr><tr><td class="pick">5. Font: Quét &amp; cài (LAN / ngoài LAN)</td></tr><tr><td class="pick">6. Cấu hình &amp; đường dẫn</td></tr></table>
+ <label><input type="checkbox" checked> Gồm chữ trong block</label>
+ <label><input type="checkbox"> Cho phép sửa xref riêng (mặc định tắt: Không sửa xref)</label>
+ <label><input type="checkbox"> Sao lưu file trước khi sửa (bản mới có hậu tố fix01, fix02…)</label>
+ <div class="bt"><span id="xuly" class="btn">Xử lý</span><span class="btn">Đóng</span></div></div></div>`},
+
+{id:'font',cmd:'Nút 1',title:'Đổi font TCVN3/VNI → Unicode',
+ what:'Nhận diện font cũ trong bản vẽ, <b>tìm font Unicode giống hoặc gần giống nhất</b>, đổi mã chữ và đổi style sang font đó. Có bước xem trước bảng đề xuất để bạn chỉnh.',
+ items:['Nhận diện: Font của style chữ (.VnTime, .VnArial, VNI-Times, Vn…); tách phần tên họ font (Time/Arial/Helve/Courier/Univers…) để so với font Unicode cùng kiểu','Tìm font tương tự theo thứ tự: Bảng ánh xạ có sẵn (vd .VnTime → Times New Roman, .VnArial → Arial) → cùng họ (có chân/không chân, hẹp, đậm, nghiêng) → font Unicode gần nhất đã cài trên máy','Máy chưa có font gợi ý: Lấy từ kho font Unicode (Arimo/Tinos… tương thích số đo Arial/Times) qua LAN hoặc ngoài LAN (nút 5) rồi cài','Đổi mã nội dung: TEXT, MTEXT (cả mã font nội tuyến), ATTRIB/ATTDEF, dimension, bảng, leader/mleader; gồm chữ trong block nếu tích','Block: Sửa trong định nghĩa block, không cần mở block','Xref: Chỉ khi đã tích "Cho phép sửa xref riêng" mới hỏi "Có sửa xref không?"; chọn Có thì sửa file xref gốc (có sao lưu nếu đã tích ô sao lưu). Mặc định bỏ qua xref','Chữ đã là Unicode thì bỏ qua, không đổi hai lần'],
+ state:{font:0,size:0},after:{font:1,size:0},hl:'font',
+ term:[['p','Command: 268CV → [1] Đổi font TCVN3/VNI → Unicode'],['g','Sao lưu (đã tích): MatBangT1_fix01.dwg'],['','Font cũ phát hiện: .VnTime, .VnArial, VNI-Helve'],['','Đề xuất → .VnTime: Times New Roman | .VnArial: Arial | VNI-Helve: Arial'],['w','Máy này chưa có "Arimo". Dùng font có sẵn thay thế.'],['','Block: 5 định nghĩa (tổng 31 bản chèn) — đã đổi'],['w','Bản vẽ có 2 xref (KienTruc.dwg, KetCau.dwg). Bỏ qua: Ô "Cho phép sửa xref riêng" đang tắt.'],['','TEXT 41 | MTEXT 12 | ATTRIB 8 | DIM 26 | Bảng 1 | Block 5 | Xref 0 (bỏ qua 2)'],['p','Xong. Đã đổi 88 đối tượng.']],
+ dlg:`<div class="dlg"><div class="tb">Đổi font — xem trước đề xuất</div><div class="bd"><table><tr><th>Font cũ</th><th>Số chữ</th><th>→ Font Unicode đề xuất</th></tr><tr><td>.VnTime</td><td>52</td><td>Times New Roman ▾</td></tr><tr><td>.VnArial</td><td>31</td><td>Arial ▾</td></tr><tr><td>VNI-Helve</td><td>5</td><td>Arial ▾</td></tr></table><label><input type="checkbox" checked> Đổi cả chữ trong block</label><label><input type="checkbox" disabled> Xref: Theo ô "Cho phép sửa xref riêng" ở hộp thoại chính</label><div class="bt"><span>Chạy</span><span>Hủy</span></div></div></div>`},
+
+{id:'layer',cmd:'Nút 2',title:'Chuẩn hóa layer — thêm tiền tố TK268_',
+ what:'Đổi tên layer thành <span class="mono">TK268_&lt;tên gốc&gt;</span> theo quy tắc đã chốt. Mọi đối tượng, block, hatch… trên layer đó tự đi theo layer mới.',
+ items:['KHÔNG đổi: Layer 0 và Defpoints','Đã có tiền tố TK268_ thì giữ nguyên','Tên mới trùng layer đang có thì không đổi (ghi vào báo cáo)','Layer của xref (dạng tên|layer) không đụng tới','Layer đang khóa hoặc đóng băng vẫn đổi tên được; giữ nguyên màu, kiểu đường, độ dày nét','Có bước xem trước danh sách "tên cũ → tên mới" trước khi chạy','Xref: Chỉ khi đã tích "Cho phép sửa xref riêng" và người dùng đồng ý thì áp dụng quy tắc này cho file xref đó'],
+ state:{font:1,size:1},after:{font:1,size:1},hl:null,
+ term:[['p','Command: 268CV → [2] Chuẩn hóa layer'],['','Tổng layer: 34'],['g','Bỏ qua: 0, Defpoints (2)'],['g','Bỏ qua: Đã có tiền tố (3)'],['w','Bỏ qua: Tên mới trùng layer có sẵn (1): TK268_TUONG'],['','Đã đổi: 28 layer'],['p','Xong. Ví dụ: TUONG → TK268_TUONG; CUA → TK268_CUA; KICHTHUOC → TK268_KICHTHUOC']],
+ dlg:`<div class="dlg"><div class="tb">Chuẩn hóa layer — xem trước</div><div class="bd"><table><tr><th>Layer gốc</th><th>→ Tên mới</th><th>Trạng thái</th></tr><tr><td>0</td><td>0</td><td>giữ nguyên</td></tr><tr><td>Defpoints</td><td>Defpoints</td><td>giữ nguyên</td></tr><tr><td>TUONG</td><td>TK268_TUONG</td><td>sẽ đổi</td></tr><tr><td>TK268_CUA</td><td>TK268_CUA</td><td>đã có tiền tố</td></tr><tr><td>CUA</td><td>TK268_CUA</td><td>trùng, không đổi</td></tr><tr><td>KICHTHUOC</td><td>TK268_KICHTHUOC</td><td>sẽ đổi</td></tr></table><div class="bt"><span>Chạy</span><span>Hủy</span></div></div></div>`},
+
+{id:'size',cmd:'Nút 3',title:'Chỉnh cỡ chữ — cả bản vẽ',
+ what:'Đặt chiều cao chữ trong model để khi in ra đúng cỡ quy định: <b>cao in (mm) × mẫu số tỷ lệ</b>.',
+ items:['Tỷ lệ lấy từ viewport trong layout; không có thì DIMSCALE; không có nữa thì hỏi','Bảng cỡ chữ in (mm): Tiêu đề 5,0 | ghi chú chuẩn 2,5 | ghi chú nhỏ 2,2 | ghi chú vừa 3,0 | chữ nổi bật 3,5 | kích thước 2,5 (chỉnh được ở nút 6)','Quy tắc cỡ chữ, cỡ đúng 2,2 / 2,5 / 3,0 / 3,5 thì giữ nguyên (tính theo cỡ in = cao trong model ÷ mẫu số tỷ lệ): (1) Chữ nhỏ hơn 2,2 mm → tăng lên 2,2; (2) Chữ lẻ gần 3,5 (khoảng 3,3 – 3,7, ví dụ 3,3 / 3,4 / 3,6 / 3,7) → đưa về đúng 3,5; (3) Chữ trên 2,2 và nhỏ hơn 3,0 (ví dụ 2,3 / 2,4 / 2,7 / 2,9) → đưa về 2,5; (4) Tiêu đề chính của bản vẽ từ 6 mm trở lên → làm tròn về số nguyên (ví dụ 11,6 → 12; 14,8 → 15; 6,3 → 6), không để cỡ lẻ thập phân; (5) Các cỡ lẻ còn lại (từ 3,0 đến dưới 3,3, trên 3,7…) → tự nhận diện chữ đó là gì (tiêu đề, tên phòng, ghi chú, kích thước, vật liệu…) rồi căn về cỡ chuẩn phù hợp','Nhận diện dựa vào nội dung chữ, layer, style và vị trí; không nhận diện được thì giữ nguyên và ghi vào báo cáo (hoặc hỏi nếu bật \"Hỏi khi không rõ\")','Ví dụ: Ghi chú 2,5 mm ở 1:100 → cao chữ 250','Chữ annotative: Đặt annotation scale thay vì nhân chiều cao','Dimension: Chỉnh DIMTXT, DIMSCALE… cho đồng bộ','Block: Sửa trực tiếp trong định nghĩa, không mở block','Xref: Chỉ khi đã tích "Cho phép sửa xref riêng"; hỏi lại, đồng ý thì sửa file xref gốc (có sao lưu nếu đã tích ô sao lưu) (tỷ lệ của xref tính theo bản vẽ đang mở)','Chữ không phân loại được: Để nguyên, ghi vào báo cáo'],
+ state:{font:1,size:0},after:{font:1,size:1},hl:'size',
+ term:[['p','Command: 268CV → [3] Chỉnh cỡ chữ — cả bản vẽ'],['','Tỷ lệ in phát hiện: 1:100 (viewport 1)'],['g','Quy tắc: tối thiểu 2,2 | (2,2–3,0) về 2,5 | gom 3,3–3,7 về 3,5 | cỡ lẻ còn lại nhận diện theo chữ'],['','Tiêu đề: 1 chữ → cao 500'],['','Cỡ in nhỏ hơn 2,2: 4 chữ (1,8 / 2,0) → tăng lên 2,2 (cao 220)'],['','Cỡ gần 3,5: 3 chữ (3,3 / 3,4 / 3,7) → đưa về 3,5 (cao 350)'],['','Cỡ trên 2,2 và nhỏ hơn 3,0: 5 chữ (2,3 / 2,7 / 2,9) → đưa về 2,5 (cao 250)'],['','Tiêu đề chính từ 6 mm trở lên: 1 chữ (11,6) → làm tròn 12 (cao 1200)'],['','Cỡ lẻ còn lại: 2 chữ nhận diện là "tên phòng" → 3,5 | "ghi chú" → 2,5'],['','Kích thước: 2 chữ + 26 dimension → cao 250, DIMSCALE=100'],['','Block: 5 định nghĩa — đã chỉnh'],['w','Bỏ qua 1 chữ: Không phân loại được (layer TK268_GHICHU-KHAC)'],['p','Xong. Đã chỉnh 34 đối tượng.']],
+ dlg:`<div class="dlg"><div class="tb">Cỡ chữ theo tỷ lệ in</div><div class="bd"><label>Tỷ lệ: <select><option>Tự phát hiện (1:100)</option><option>1:50</option><option>1:100</option><option>1:200</option><option>Nhập tay…</option></select></label><table><tr><th>Loại chữ</th><th>Cỡ in (mm)</th><th>Cao trong model</th></tr><tr><td>Tiêu đề</td><td>5,0</td><td>500</td></tr><tr><td>Chữ nổi bật (tên phòng…)</td><td>3,5</td><td>350</td></tr><tr><td>Ghi chú vừa</td><td>3,0</td><td>300</td></tr><tr><td>Ghi chú chuẩn</td><td>2,5</td><td>250</td></tr><tr><td>Ghi chú nhỏ</td><td>2,2</td><td>220</td></tr><tr><td>Kích thước</td><td>2,5</td><td>250</td></tr></table><label><input type="checkbox" checked> Chữ nhỏ hơn <input value="2,2" style="width:36px"> mm → tăng lên 2,2</label><label><input type="checkbox" checked> Chữ trên 2,2 và nhỏ hơn <input value="3,0" style="width:36px"> mm → đưa về 2,5</label><label><input type="checkbox" checked> Chữ gần 3,5 (từ <input value="3,3" style="width:36px"> đến <input value="3,7" style="width:36px"> mm) → đưa về 3,5</label><label><input type="checkbox" checked> Tiêu đề chính từ <input value="6" style="width:30px"> mm trở lên → làm tròn về số nguyên (12, 15…)</label><label><input type="checkbox" checked> Cỡ lẻ còn lại: Tự nhận diện chữ là gì để căn chỉnh</label><label><input type="checkbox" checked> Hỏi khi không rõ</label><label><input type="checkbox" checked> Chỉnh luôn dimension</label><label><input type="checkbox" checked> Gồm chữ trong block</label><div class="bt"><span>Chạy</span><span>Hủy</span></div></div></div>`},
+
+{id:'sel',cmd:'Nút 4',title:'Chỉnh cỡ chữ — theo vùng chọn',
+ what:'Quét chọn một vùng, chỉ chữ nằm trong vùng đó được chỉnh. Sửa được cả block và xref nằm trong vùng mà không cần mở ra.',
+ items:['Hộp thoại ẩn đi, bạn quét chọn trên bản vẽ (khung chọn hoặc chọn từng đối tượng), Enter để xác nhận','Chữ thường (TEXT, MTEXT, ATTRIB, dimension…) trong vùng: Chỉnh ngay','Block trong vùng: <b>sửa trong định nghĩa block, nên mọi bản sao của block đó đều đổi theo</b> (kể cả ngoài vùng). Báo cáo ghi số bản sao bị ảnh hưởng','Xref trong vùng: Mặc định bỏ qua; nếu đã tích "Cho phép sửa xref riêng" thì hỏi "Có sửa xref không?" — chọn Có thì sửa file xref gốc (có sao lưu nếu đã tích) (bản vẽ khác dùng xref này cũng đổi theo)','Tỷ lệ và bảng cỡ chữ lấy như nút 3; có thể chọn nhanh tỷ lệ hoặc cỡ chữ riêng (2,2 / 2,5 / 3,0 / 3,5) cho riêng vùng này','Sau khi chạy: Ctrl+Z hoàn tác được phần sửa trong bản vẽ hiện tại'],
+ state:{font:1,size:0},after:{font:1,size:1},hl:'size',sel:true,
+ term:[['p','Command: 268CV → [4] Chỉnh cỡ chữ — theo vùng chọn'],['','Chọn đối tượng: Quét khung chọn … tìm thấy 14 đối tượng'],['','Tỷ lệ: 1:100 | Ghi chú 2,5 mm → cao 250'],['','TEXT 6 | MTEXT 1 | DIM 4 | Block 2 (11 bản sao khác cũng đổi theo)'],['w','(Ô "Cho phép sửa xref riêng" đã tích) Có 1 xref trong vùng chọn (KienTruc.dwg). Có sửa xref không? [Có/Không] <Không>: Có'],['g','Sao lưu (đã tích): KienTruc_fix02.dwg (đã có fix01)'],['p','Xong. Đã chỉnh 14 đối tượng trong vùng + 1 xref.']],
+ dlg:null},
+
+{id:'fontkho',cmd:'Nút 5',title:'Font: Quét & cài (LAN / ngoài LAN)',
+ what:'Tìm font cần dùng (font Unicode thay thế, hoặc font cũ để xem file cũ) ở kho font và cài vào máy <b>không cần quyền quản trị</b> (cài theo từng người dùng Windows).',
+ items:['<b>Trong LAN</b>: Tự dò NAS 192.168.1.199 (kho font Unicode, kho TCVN3/VNI) — không cần mật khẩu','<b>Ngoài LAN</b>: Tải qua địa chỉ Internet của nhà (qua cổng 443, Phân luồng), <b>phải nhập mật khẩu</b>. Mật khẩu KHÔNG ghi trong file LISP; máy chủ kiểm tra, sai quá 5 lần thì khóa tạm','Tự nhận biết đang ở trong hay ngoài LAN: Thử NAS trước, không thấy thì chuyển sang Internet','Có thể chọn thư mục tự chỉ định (ổ USB, thư mục chia sẻ…)','Chỉ tải đúng font bản vẽ đang cần (theo kết quả nhận diện ở nút 1) để đỡ tốn thời gian','Cài vào thư mục font của người dùng (Windows 10/11); xong yêu cầu mở lại CAD nếu cần','Font có bản quyền: Chỉ dùng nội bộ, kho Unicode là font miễn phí/thương mại dùng được'],
+ state:{font:1,size:1},after:{font:1,size:1},hl:null,
+ term:[['p','Command: 268CV → [5] Font: Quét & cài'],['g','Dò LAN: \\\\192.168.1.199\\docker\\kho-font-unicode … không thấy'],['w','Không ở trong LAN. Chuyển sang Internet.'],['','Nhập mật khẩu: ******'],['g','Máy chủ: Xác thực OK'],['','Cần cài 2 font: Arimo (4 file), Tinos (4 file)'],['','Đang tải … 8/8 file (2,4 MB)'],['g','Đã cài vào %LOCALAPPDATA%\\Microsoft\\Windows\\Fonts'],['p','Xong. Mở lại CAD (hoặc gõ REGEN) nếu chữ chưa hiện đúng.']],
+ dlg:`<div class="dlg"><div class="tb">Font — quét &amp; cài</div><div class="bd"><label><input type="radio" name="n" checked> Tự động (LAN trước, Internet sau)</label><label><input type="radio" name="n"> Chỉ trong LAN</label><label><input type="radio" name="n"> Chỉ ngoài LAN (cần mật khẩu)</label><label><input type="radio" name="n"> Thư mục tự chọn: <input value="D:\\Fonts" style="width:50%"></label><label>Mật khẩu: <input type="password" value="••••••"> <input type="checkbox"> nhớ trên máy này</label><div class="bt"><span>Quét &amp; cài</span><span>Đóng</span></div></div></div>`},
+
+{id:'cfg',cmd:'Nút 6',title:'Cấu hình & đường dẫn (và hướng dẫn thêm đường dẫn)',
+ what:'Cấu hình nằm ở <b>đầu file LISP</b> và/hoặc file <span class="mono">268cv.ini</span> cạnh nó. Nhân viên không phải sửa gì: Địa chỉ NAS và địa chỉ Internet tôi đã ghi sẵn khi đóng gói.',
+ items:['Đường dẫn LAN: <span class="mono">\\\\192.168.1.199\\docker\\kho-font-unicode</span> và <span class="mono">\\kho-font</span>','Địa chỉ ngoài LAN: Một đường dẫn HTTPS của nhà (do Phân luồng đưa ra Internet, dạng https://quangyen268.duckdns.org/font); tôi sẽ dựng dịch vụ này bên máy laodoc32','Nút "Thêm đường dẫn" trong hộp thoại: Nhân viên dán thêm một đường dẫn mới (thư mục hoặc địa chỉ web), lưu vào 268cv.ini','Bảng cỡ chữ in (mm), bảng ánh xạ font cũ → Unicode chỉnh được ở đây','Tiền tố layer (mặc định TK268_)','Mật khẩu ngoài LAN: Nhân viên tự nhập, máy chủ kiểm tra — không để trong file LISP vì ai mở file cũng đọc được'],
+ state:{font:1,size:1},after:{font:1,size:1},hl:null,
+ term:[['p','Command: 268CV → [6] Cấu hình'],['g','Đọc: C:\\Users\\<tên>\\AppData\\Roaming\\268cv\\268cv.ini'],['','[LAN]  unicode=\\\\192.168.1.199\\docker\\kho-font-unicode'],['','[LAN]  tcvn=\\\\192.168.1.199\\docker\\kho-font'],['','[WAN]  url=https://quangyen268.duckdns.org/font'],['','[Layer] tiento=TK268_'],['','[CoChu] tieude=5.0 noibat=3.5 ghichuvua=3.0 ghichu=2.5 ghichunho=2.2 kichthuoc=2.5']],
+ dlg:`<div class="dlg"><div class="tb">Cấu hình 268CV</div><div class="bd"><table><tr><th>Nguồn font</th><th>Đường dẫn</th></tr><tr><td>LAN</td><td>\\\\192.168.1.199\\docker\\kho-font-unicode</td></tr><tr><td>LAN</td><td>\\\\192.168.1.199\\docker\\kho-font</td></tr><tr><td>Internet</td><td>https://quangyen268.duckdns.org/font</td></tr></table><div class="bt"><span>Thêm đường dẫn…</span><span>Bảng cỡ chữ…</span><span>Lưu</span></div></div></div>`}
+];
+
+/* ---------- Giao diện ---------- */
+let store={};try{store=JSON.parse(localStorage.getItem('vncad-duyet')||'{}')}catch(e){}
+let cur=F[0].id, running=false;
+const $=s=>document.querySelector(s);
+function save(){try{localStorage.setItem('vncad-duyet',JSON.stringify(store))}catch(e){}}
+function chip(id){const r=store[id];return r?(r.ok?'<span class="chip ok">Đã duyệt</span>':'<span class="chip no">Cần sửa</span>'):'<span class="chip">Chưa duyệt</span>'}
+function navR(){$('#nav').innerHTML=F.map(f=>`<button class="${f.id===cur?'on':''}" data-id="${f.id}">${chip(f.id)}<span class="cmd mono">${f.cmd}</span><span class="t">${f.title}</span></button>`).join('')+`<button data-id="_sum"><span class="cmd">Tổng hợp duyệt</span><span class="t">Xem &amp; sao chép kết quả</span></button>`;
+  document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>{cur=b.dataset.id;running=false;navR();view()})}
+function view(){
+  if(cur==='_sum')return summary();
+  const f=F.find(x=>x.id===cur), r=store[f.id]||{};
+  $('#main').innerHTML=`
+  <div class="card"><h2><span class="mono">${f.cmd}</span> — ${f.title}</h2><div>${f.what}</div>
+   <h3>Chức năng chi tiết</h3><ul>${f.items.map(i=>'<li>'+i+'</li>').join('')}</ul></div>
+  <div class="grid2">
+    <div class="card"><h3 style="margin-top:0">Bản vẽ mẫu (trước → sau)</h3>
+      <div class="cad"><span class="tag" id="tag">Trước khi chạy</span><div id="cad">${drawCad(f.state.font,f.state.size,null,false)}</div></div>
+      <div class="row"><button class="b pri" id="run">▶ Chạy mô phỏng</button><button class="b" id="reset">↺ Đặt lại</button></div>
+      <p class="note">Chữ màu xanh lá = vừa được đổi. Bản vẽ này chỉ là hình minh họa.</p></div>
+    <div class="card"><h3 style="margin-top:0">Dòng lệnh CAD</h3><div class="term mono" id="term"><span class="g">Đang chờ…</span></div>
+      ${f.dlg?'<h3>Hộp thoại (nếu có)</h3>'+f.dlg:''}</div>
+  </div>
+  <div class="card"><h3 style="margin-top:0">Ý kiến của bạn về chức năng này</h3>
+    <textarea id="note" aria-label="Ý kiến về chức năng" placeholder="Ghi điều cần thêm / bỏ / đổi…">${r.note||''}</textarea>
+    <div class="row"><button class="b ok" id="yes">✓ Duyệt</button><button class="b no" id="no">✗ Cần sửa</button></div></div>`;
+  document.querySelectorAll('.dlg td.pick').forEach(td=>td.onclick=()=>td.classList.toggle('on'));
+  const xl=$('#xuly');if(xl)xl.onclick=()=>{const ch=[...document.querySelectorAll('.dlg td.pick.on')].map(t=>t.textContent.split('.')[0]);const t=$('#term');t.innerHTML=ch.length?`<div class="p">Command: 268CV</div><div class="">Đã chọn: chức năng ${ch.join(', ')}</div><div class="g">Chạy lần lượt theo thứ tự trong danh sách…</div>`:`<div class="w">Chưa chọn chức năng nào. Bấm vào dòng chức năng trong hộp thoại (nền xanh đậm khi chọn).</div>`};
+  $('#run').onclick=()=>run(f); $('#reset').onclick=()=>{running=false;view()};
+  $('#yes').onclick=()=>rate(f,true); $('#no').onclick=()=>rate(f,false);
+}
+function rate(f,ok){store[f.id]={ok,note:$('#note').value};save();navR();const i=F.findIndex(x=>x.id===f.id);cur=F[i+1]?F[i+1].id:'_sum';running=false;navR();view()}
+function run(f){
+  if(running)return;running=true;
+  const t=$('#term');t.innerHTML='';let i=0;
+  (function step(){
+    if(!running)return;
+    if(i<f.term.length){const [c,l]=f.term[i++];t.innerHTML+=`<div class="${c}">${l.replace(/</g,'&lt;')}</div>`;t.scrollTop=t.scrollHeight;setTimeout(step,520)}
+    else{$('#cad').innerHTML=drawCad(f.after.font,f.after.size,f.hl,f.sel);$('#tag').textContent='Sau khi chạy';running=false}
+  })();
+}
+function summary(){
+  const lines=F.map(f=>{const r=store[f.id];return `${f.cmd} — ${r?(r.ok?'ĐÃ DUYỆT':'CẦN SỬA'):'chưa duyệt'}${r&&r.note?'\n   Ghi chú: '+r.note:''}`}).join('\n');
+  $('#main').innerHTML=`<div class="card"><h2>Tổng hợp kết quả duyệt</h2><div class="sum" id="s">${lines.replace(/</g,'&lt;')}</div>
+   <div class="row"><button class="b pri" id="cp">Sao chép</button><button class="b" id="clr">Xóa kết quả duyệt</button></div>
+   <p class="note">Bấm "Sao chép" rồi gửi lại cho Claude để làm theo đúng ý kiến.</p></div>`;
+  $('#cp').onclick=()=>{try{navigator.clipboard.writeText(lines).then(()=>{$('#cp').textContent='Đã sao chép ✓'},()=>{$('#cp').textContent='Không sao chép được — bôi đen và copy tay'})}catch(e){$('#cp').textContent='Không sao chép được — bôi đen và copy tay'}};
+  $('#clr').onclick=()=>{for(const k in store)delete store[k];save();navR();summary()};
+}
+navR();view();
+</script>
+</body>
+</html>

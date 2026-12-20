@@ -1,0 +1,158 @@
+<!-- Phần hướng dẫn hiển thị ở trang chủ https://quangyen268.duckdns.org/font — sửa file này là trang tự cập nhật -->
+<section id="gioi-thieu">
+  <h2>1. 268CV làm được gì?</h2>
+  <p>Một file LISP duy nhất, gõ <kbd>268CV</kbd> + <kbd>Enter</kbd> trong AutoCAD / ZWCAD / OpenCAD Studio là hiện hộp thoại xử lý bản vẽ <b>ngay trong file DWG đang mở</b> (không convert qua định dạng khác nên không mất dữ liệu):</p>
+  <ul>
+    <li><b>Đổi font chữ TCVN3 (.VnTime, .VnArial…) và VNI sang Unicode</b>, tự chọn font Unicode giống nhất (Times New Roman, Arial…).</li>
+    <li><b>Chuẩn hóa layer</b>: thêm tiền tố <code>TK268_</code>.</li>
+    <li><b>Chỉnh cỡ chữ đúng tỷ lệ in</b>: cả bản vẽ hoặc chỉ vùng chọn (sửa được cả block).</li>
+    <li><b>Quét và cài font</b> thiếu từ kho font (trong LAN hoặc qua Internet).</li>
+  </ul>
+  <p class="warn"><b>Bản thử nghiệm.</b> Logic đã kiểm tra, nhưng chưa thử nhiều trên bản vẽ thật. Lần đầu hãy chạy trên <b>bản sao</b> của file, hoặc tích ô “Sao lưu file trước khi sửa”.</p>
+</section>
+
+<section id="cai-dat">
+  <h2>2. Cài đặt (một lần cho mỗi máy)</h2>
+  <ol>
+    <li>Bấm <b>Tải 268_convert_font.lsp</b> ở đầu trang (nhập mật khẩu). Hoặc tải gói <b>.zip</b>.</li>
+    <li>Chép file vào một thư mục cố định, ví dụ <code>C:\268CV\</code>.</li>
+    <li>Nạp tự động mỗi lần mở CAD:</li>
+  </ol>
+  <table>
+    <tr><th>Phần mềm</th><th>Cách làm</th></tr>
+    <tr><td><b>AutoCAD</b></td><td>Gõ <kbd>APPLOAD</kbd> → bấm <b>Contents</b> (Startup Suite) → <b>Add…</b> → chọn <code>268_convert_font.lsp</code> → Close.</td></tr>
+    <tr><td><b>ZWCAD</b></td><td>Gõ <kbd>APPLOAD</kbd> → mục <b>Khởi động / Startup</b> → thêm file LISP.</td></tr>
+    <tr><td><b>OpenCAD Studio</b><br>(Linux, Windows)</td><td>Cần plugin <i>OpenCAD LISP &amp; IDE</i>. Mở <kbd>OCIDE</kbd> → <b>File → Open</b> → chọn file → chạy. Muốn nạp tự động, đặt dòng <code>(load "/duong/dan/268_convert_font.lsp")</code> vào script khởi động.</td></tr>
+  </table>
+  <p>Nếu CAD hỏi “có tin cậy file này không / SECURELOAD”, chọn <b>Always load</b> hoặc thêm thư mục <code>C:\268CV</code> vào <b>Trusted Locations</b>.</p>
+  <p>Nạp xong dòng lệnh báo: <i>“268_convert_font … đã nạp. Gõ 268CV để bắt đầu.”</i></p>
+</section>
+
+<section id="cach-dung">
+  <h2>3. Cách dùng nhanh</h2>
+  <ol>
+    <li>Mở bản vẽ cần xử lý (nên lưu trước).</li>
+    <li>Gõ <kbd>268CV</kbd> + <kbd>Enter</kbd> → hiện hộp thoại.</li>
+    <li>Tích chọn một hoặc nhiều chức năng (1–6). Mục 5 (làm sạch) được chọn sẵn.</li>
+    <li>Chọn các tùy chọn bên dưới (xem mục 4), bấm <b>Xử lý</b>.</li>
+    <li>Một số chức năng có thể hiện bảng <b>xem trước</b> (font cũ → font mới, layer cũ → layer mới): kiểm tra rồi bấm <b>Chạy</b>.</li>
+    <li>Xem báo cáo ở dòng lệnh. Không ưng thì bấm <kbd>Ctrl+Z</kbd> một lần là hoàn tác cả lần xử lý.</li>
+  </ol>
+</section>
+
+<section id="chuc-nang">
+  <h2>4. Các chức năng và tùy chọn</h2>
+  <h3>1. Đổi font TCVN3/VNI → Unicode</h3>
+  <ul>
+    <li>Nhận diện font cũ theo tên font của style chữ (.VnTime, .VnArial, VNI-Times…). Tự đề xuất font Unicode tương tự và hiện bảng xem trước.</li>
+    <li>Đổi nội dung chữ trong TEXT, MTEXT (kể cả font ghi nội tuyến), thuộc tính block (ATTRIB), chữ ghi đè trong dimension, multileader, rồi đổi style sang font Unicode.</li>
+    <li>Font có chữ <b>H</b> cuối (.VnTimeH, .VnArialH) là font chữ hoa: kết quả đổi thành chữ in hoa.</li>
+    <li>Chữ đã là Unicode thì bỏ qua, không đổi hai lần.</li>
+    <li><b>Bản vẽ thiếu font</b> (máy không có font .VnTime… nên chữ hiện lộn xộn kiểu <code>mÆt b»ng tÇng</code>): với style có tên font lạ hoặc không có trên máy, chương trình <b>đoán theo nội dung chữ</b>. Nếu chữ đúng mã TCVN3 thì đưa vào bảng xem trước, ghi rõ <i>[đoán theo nội dung (số chữ, vd: …)]</i>. Xem ví dụ rồi mới bấm <b>Chạy</b>; không đúng thì bấm Hủy. Chỉ đoán TCVN3, chưa đoán VNI; tắt được bằng <code>guess=0</code> trong 268cv.ini.</li>
+    <li><b>Bảng (TABLE)</b> chưa tự đổi được — chương trình báo số bảng cần sửa tay.</li>
+  </ul>
+  <h3>2. Chuẩn hóa layer (tiền tố TK268_)</h3>
+  <ul>
+    <li>Không đổi: layer <code>0</code>, <code>Defpoints</code>, layer đã có tiền tố, layer sẽ trùng tên với layer có sẵn, layer của xref.</li>
+    <li>Có bảng xem trước “tên cũ → tên mới” trước khi chạy.</li>
+  </ul>
+  <h3>3. Chỉnh cỡ chữ — cả bản vẽ</h3>
+  <ul>
+    <li>Tỷ lệ tự lấy từ viewport trong layout; không có thì lấy DIMSCALE; không có nữa thì hỏi bạn nhập (vd 100 cho 1:100). Có thể gõ tay tỷ lệ trong hộp thoại.</li>
+    <li>Chỉnh luôn dimension (DIMSCALE/DIMTXT) nếu tích ô tương ứng.</li>
+  </ul>
+  <h3>4. Chỉnh cỡ chữ — theo vùng chọn</h3>
+  <ul>
+    <li>Hộp thoại đóng lại, bạn quét chọn trên bản vẽ rồi <kbd>Enter</kbd>.</li>
+    <li>Block trong vùng chọn: sửa <b>trong định nghĩa block</b> nên mọi bản sao của block đó (kể cả ngoài vùng) đổi theo — chương trình báo số bản sao bị ảnh hưởng.</li>
+    <li>Dimension trong vùng chọn chưa chỉnh riêng được — dùng chức năng 3.</li>
+  </ul>
+  <h3>5. Làm sạch bản vẽ (lệnh PU / PURGE)</h3>
+  <p>Chọn sẵn. Xóa layer, block, style chữ, kiểu đường, dimstyle không dùng (lặp nhiều lần cho sạch hẳn) và báo số lượng đã xóa. Luôn chạy <b>sau cùng</b>. Trên OpenCAD Studio nếu chưa hỗ trợ thì gõ lệnh PURGE của OpenCAD.</p>
+  <h3>6. Cấu hình &amp; đường dẫn</h3>
+  <p>Xem danh sách nguồn font đang dùng; bấm <b>Thêm đường dẫn…</b> để thêm đường dẫn font, hoặc <b>Mật khẩu ngoài LAN…</b> để nhập mật khẩu (xem mục 6). Việc quét và cài font Unicode còn thiếu <b>tự chạy ngay sau khi đổi font (chức năng 1)</b>, không cần chọn riêng.</p>
+
+  <h3>Ba ô tùy chọn trong hộp thoại</h3>
+  <table>
+    <tr><th>Ô</th><th>Mặc định</th><th>Ý nghĩa</th></tr>
+    <tr><td>Gồm chữ trong block</td><td>Bật</td><td>Sửa cả chữ trong định nghĩa block và thuộc tính block.</td></tr>
+    <tr><td>Cho phép sửa xref riêng</td><td><b>Tắt</b></td><td>Tắt = không đụng tới xref. Bật = vẫn hỏi lại “Có sửa xref không?”, đồng ý thì sửa <b>file xref gốc</b> (các bản vẽ khác dùng chung xref đó cũng đổi). Chỉ AutoCAD làm được.</td></tr>
+    <tr><td>Sao lưu file trước khi sửa</td><td><b>Tắt</b></td><td>Bật = chép file DWG đã lưu thành <code>tên_fix01.dwg</code> (đã có thì <code>fix02</code>, <code>fix03</code>…) cùng thư mục. Xref cũng sao lưu theo cách này.</td></tr>
+  </table>
+</section>
+
+<section id="co-chu">
+  <h2>5. Quy tắc cỡ chữ</h2>
+  <p>Cỡ in (mm) = chiều cao chữ trong bản vẽ ÷ mẫu số tỷ lệ. Ví dụ chữ cao 250 ở tỷ lệ 1:100 → in ra 2,5 mm.</p>
+  <table>
+    <tr><th>Cỡ in hiện tại</th><th>Chương trình xử lý</th></tr>
+    <tr><td>đúng 2,2 / 2,5 / 3,0 / 3,5</td><td>Giữ nguyên</td></tr>
+    <tr><td>nhỏ hơn 2,2</td><td>Tăng lên <b>2,2</b></td></tr>
+    <tr><td>trên 2,2 và nhỏ hơn 3,0 (2,3 … 2,9)</td><td>Đưa về <b>2,5</b></td></tr>
+    <tr><td>3,3 đến 3,7 (3,3 / 3,4 / 3,6 / 3,7)</td><td>Đưa về <b>3,5</b></td></tr>
+    <tr><td>tiêu đề chính từ 6 trở lên</td><td>Làm tròn số nguyên (11,6 → 12; 14,8 → 15)</td></tr>
+    <tr><td>các cỡ lẻ còn lại</td><td>Tự nhận diện chữ là gì (tiêu đề / tên phòng / kích thước / ghi chú) rồi căn về cỡ chuẩn phù hợp; không nhận ra thì giữ nguyên</td></tr>
+  </table>
+  <p>Các ngưỡng (2,2 / 3,3–3,7 / 6) chỉnh được ngay trong hộp thoại của chức năng 3.</p>
+</section>
+
+<section id="font">
+  <h2>6. Font: tìm ở đâu và thêm đường dẫn</h2>
+  <p>Sau khi đổi font (chức năng 1), chương trình tự tìm font Unicode còn thiếu theo thứ tự: <b>LAN (NAS)</b> → <b>Internet</b> → thư mục tự chọn, rồi cài vào thư mục font của <b>người dùng Windows</b> (không cần quyền quản trị). Cài xong <b>mở lại CAD</b> để nhận font mới.</p>
+  <table>
+    <tr><th>Nơi</th><th>Đường dẫn</th><th>Mật khẩu</th></tr>
+    <tr><td>Trong LAN</td><td><code>\\192.168.1.199\docker\kho-font-unicode\Unicode</code></td><td>Không cần</td></tr>
+    <tr><td>Ngoài LAN</td><td><code>https://quangyen268.duckdns.org/font</code></td><td><b>Cần</b> — hỏi quản trị; nhập một lần ngay khi LISP hỏi (lưu trên máy). Máy trong mạng nội bộ <b>không cần</b> mật khẩu</td></tr>
+    <tr><td>Thư mục riêng</td><td>vd <code>D:\Fonts</code>, ổ USB…</td><td>Không cần</td></tr>
+  </table>
+  <h3>Thêm một đường dẫn mới</h3>
+  <ol>
+    <li><kbd>268CV</kbd> → tích <b>5. Cấu hình &amp; đường dẫn</b> → <b>Xử lý</b>.</li>
+    <li>Bấm <b>Thêm đường dẫn…</b>, dán thư mục (vd <code>D:\Fonts</code> hoặc <code>\\may-khac\chia-se\font</code>) hoặc địa chỉ <code>https://…</code> → <b>OK</b>.</li>
+    <li>Lưu riêng cho máy bạn (tự động) tại <code>%APPDATA%\268cv\268cv.ini</code> (Linux: <code>~/.config/268cv/268cv.ini</code>).</li>
+  </ol>
+  <p class="note">Mật khẩu ngoài LAN <b>không</b> nằm trong file LISP hay ini (chỉ lưu trên máy bạn khi bạn nhập). Nhập sai 5 lần sẽ bị khóa tạm 15 phút.</p>
+</section>
+
+<section id="cap-nhat">
+  <h2>Tự cập nhật</h2>
+  <p>Từ bản 1.1, mỗi lần gõ <kbd>268CV</kbd> chương trình tự hỏi máy chủ xem có bản mới không (cần Internet, chờ tối đa vài giây, không có mạng thì bỏ qua). Có bản mới sẽ hiện hộp thoại <b>Có bản cập nhật 268CV</b>:</p>
+  <ul>
+    <li><b>Cập nhật:</b> tự tải về, thay file LISP cũ (giữ bản cũ thành <code>268_convert_font.lsp.bak</code>) và nạp lại. Gõ <kbd>268CV</kbd> lần nữa để dùng bản mới. Không phải cài lại.</li>
+    <li><b>Hủy:</b> dùng bản hiện tại, lần sau hỏi lại.</li>
+  </ul>
+  <p>Cần: (máy ngoài LAN) nhập mật khẩu một lần khi LISP hỏi, và file LISP nằm ở thư mục ghi được (vd <code>C:\268CV</code>, không để trong Program Files). Bản cũ hơn 1.1 phải tải lại một lần từ trang này.</p>
+</section>
+
+<section id="loi">
+  <h2>7. Gặp sự cố?</h2>
+  <table>
+    <tr><th>Hiện tượng</th><th>Cách xử lý</th></tr>
+    <tr><td>Gõ <kbd>268CV</kbd> báo “Unknown command”</td><td>File chưa nạp: nạp lại bằng <kbd>APPLOAD</kbd> (mục 2) hoặc kiểm tra CAD có chặn LISP (SECURELOAD).</td></tr>
+    <tr><td>Chữ trong hộp thoại không dấu</td><td>Phần mềm CAD cũ không đọc UTF-8: chương trình tự chuyển sang tiếng Việt không dấu — không ảnh hưởng chức năng.</td></tr>
+    <tr><td>Sau khi đổi, chữ vẫn là ký tự lạ</td><td>Chữ nằm ở style chưa nhận diện (tên font lạ) hoặc trong bảng (TABLE). Mở <b>STYLE</b> kiểm tra tên font; nhờ quản trị thêm ánh xạ font.</td></tr>
+    <tr><td>Font mới cài mà chữ chưa hiện</td><td>Đóng và mở lại CAD, rồi gõ <kbd>REGEN</kbd>.</td></tr>
+    <tr><td>“Không kết nối được máy chủ font”</td><td>Kiểm tra Internet; thử mở <code>https://quangyen268.duckdns.org/font/api/ping</code> trên trình duyệt (phải ra <i>ok 268font</i>).</td></tr>
+    <tr><td>“Sai mật khẩu” / “Thử sai quá nhiều lần”</td><td>Hỏi lại quản trị. Bị khóa thì đợi 15 phút.</td></tr>
+    <tr><td>“Không sửa được xref … ObjectDBX”</td><td>Chỉ AutoCAD sửa được xref. Với phần mềm khác, mở file xref lên chạy <kbd>268CV</kbd> trực tiếp.</td></tr>
+    <tr><td>Muốn quay lại như cũ</td><td><kbd>Ctrl+Z</kbd> một lần (nếu chưa đóng bản vẽ), hoặc mở file <code>_fix01</code> đã sao lưu.</td></tr>
+  </table>
+</section>
+
+<section id="gioi-han">
+  <h2>8. Giới hạn đã biết</h2>
+  <ul>
+    <li>Hộp thoại LISP (DCL) không tô được màu nền nút, nên chức năng chọn bằng ô tích.</li>
+    <li>Chưa tự sửa: bảng <b>TABLE</b>; <b>dimension trong vùng chọn</b> (dùng chức năng 3).</li>
+    <li>Chỉ xử lý font TCVN3 (ABC) và VNI. Bảng mã VNI mới thử bằng ví dụ.</li>
+    <li>Sửa xref chỉ có trên AutoCAD.</li>
+  </ul>
+  <h3>Riêng OpenCAD Studio (Linux)</h3>
+  <ul>
+    <li>Sau khi bấm <b>Xử lý</b>, 268CV chỉ ghi nhận lựa chọn. Bấm <kbd>Enter</kbd> (lặp lại lệnh) hoặc gõ <kbd>268GO</kbd> để bắt đầu xử lý. Bản vẽ lớn có thể mất vài phút, cứ chờ dòng <i>Xong</i>.</li>
+    <li>Mẫu số tỷ lệ in, mật khẩu ngoài LAN và đường dẫn font nhập ngay trong hộp thoại chính (không có hộp thoại thứ hai).</li>
+    <li>Mục 4 (theo vùng chọn): <b>chọn đối tượng trước</b>, rồi gõ 268CV và tích mục 4.</li>
+    <li>OpenCAD chưa cho LISP đổi font của style: 268CV vẫn sửa nội dung chữ, rồi báo danh sách style cần đổi bằng lệnh <kbd>STYLE</kbd>.</li>
+    <li>Bản Linux không tự cập nhật: tải lại file LISP mới từ trang này (nhớ đặt đúng tên <code>268_convert_font.lsp</code>).</li>
+  </ul>
+</section>
