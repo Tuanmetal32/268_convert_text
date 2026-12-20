@@ -4,7 +4,7 @@
   <p>Một file LISP duy nhất, gõ <kbd>268CV</kbd> + <kbd>Enter</kbd> trong AutoCAD / ZWCAD / OpenCAD Studio là hiện hộp thoại xử lý bản vẽ <b>ngay trong file DWG đang mở</b> (không convert qua định dạng khác nên không mất dữ liệu):</p>
   <ul>
     <li><b>Đổi font chữ TCVN3 (.VnTime, .VnArial…) và VNI sang Unicode</b>, tự chọn font Unicode giống nhất (Times New Roman, Arial…).</li>
-    <li><b>Chuẩn hóa layer</b>: thêm tiền tố <code>TK268_</code>.</li>
+    <li><b>Chuẩn hóa layer</b>: thêm hậu tố <code>-TK268</code>.</li>
     <li><b>Chỉnh cỡ chữ đúng tỷ lệ in</b>: cả bản vẽ hoặc chỉ vùng chọn (sửa được cả block).</li>
     <li><b>Quét và cài font</b> thiếu từ kho font (trong LAN hoặc qua Internet).</li>
   </ul>
@@ -51,7 +51,7 @@
     <li><b>Bản vẽ thiếu font</b> (máy không có font .VnTime… nên chữ hiện lộn xộn kiểu <code>mÆt b»ng tÇng</code>): với style có tên font lạ hoặc không có trên máy, chương trình <b>đoán theo nội dung chữ</b>. Nếu chữ đúng mã TCVN3 thì đưa vào bảng xem trước, ghi rõ <i>[đoán theo nội dung (số chữ, vd: …)]</i>. Xem ví dụ rồi mới bấm <b>Chạy</b>; không đúng thì bấm Hủy. Chỉ đoán TCVN3, chưa đoán VNI; tắt được bằng <code>guess=0</code> trong 268cv.ini.</li>
     <li><b>Bảng (TABLE)</b> chưa tự đổi được — chương trình báo số bảng cần sửa tay.</li>
   </ul>
-  <h3>2. Chuẩn hóa layer (tiền tố TK268_)</h3>
+  <h3>2. Chuẩn hóa layer (hậu tố -TK268)</h3>
   <ul>
     <li>Không đổi: layer <code>0</code>, <code>Defpoints</code>, layer đã có tiền tố, layer sẽ trùng tên với layer có sẵn, layer của xref.</li>
     <li>Có bảng xem trước “tên cũ → tên mới” trước khi chạy.</li>

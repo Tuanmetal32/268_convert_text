@@ -19,6 +19,7 @@ Dùng: gõ **`268CV`** + Enter → hộp thoại hiện ra. Tích chọn chức 
 
 ## 3. Quy tắc cỡ chữ (nút 3 và 4)
 Cỡ in (mm) = cao chữ ÷ mẫu số tỷ lệ (tỷ lệ lấy từ viewport trong layout; không có thì DIMSCALE; không có nữa thì hỏi).
+**Từ v3.9:** mục 3 tự nhận tỷ lệ **theo từng vùng** của Model (bản vẽ có nhiều chi tiết 1:20, 1:75… không còn bị ép chung một tỷ lệ). Vùng không rõ tỷ lệ thì giữ nguyên cỡ chữ; dòng log "Tỷ lệ theo vùng" cho biết kết quả. Nhập tỷ lệ tay vào ô thì dùng đúng tỷ lệ đó cho cả bản vẽ. Font gốc SHX (vntimeh…) nay đổi sang Arial (giữ hệ số rộng của style, nên vẫn hẹp; không dùng Arial Narrow vì bản cũ thiếu chữ Việt dấu nặng); đổi riêng được trong `268cv.ini` mục `[FONT]`.
 | Cỡ in | Xử lý |
 |---|---|
 | đúng 2,2 / 2,5 / 3,0 / 3,5 | giữ nguyên |

@@ -1,6 +1,6 @@
 ;;; ============================================================================
 ;;; 268_convert_font.lsp  -  Lenh: 268CV
-;;; Chuan hoa ban ve: doi font TCVN3/VNI -> Unicode, them tien to layer TK268_,
+;;; Chuan hoa ban ve: doi font TCVN3/VNI -> Unicode, them hau to layer -TK268,
 ;;; chinh co chu theo ty le in (ca ban ve / theo vung chon), quet va cai font.
 ;;; Chay trong AutoCAD, ZWCAD, OpenCAD Studio (LISP chuan, khong convert DWG).
 ;;; Phien ban 1.0 (19/12/2026)
@@ -13,10 +13,10 @@
 ;;; ---------------------------------------------------------------------------
 ;;; 0. CAU HINH MAC DINH  (co the ghi de bang file 268cv.ini, xem HUONG DAN)
 ;;; ---------------------------------------------------------------------------
-(setq *cv-ver* "3.7")
+(setq *cv-ver* "3.9.4")
 (setq *cv-cfg*
   (list
-    (cons "prefix"   "TK268_")
+    (cons "suffix"   "-TK268")
     ;; Duong dan LAN (kho font tren NAS). Sua o day hoac trong 268cv.ini
     (cons "lan_uni"  "\\\\192.168.1.199\\docker\\kho-font-unicode\\Unicode")
     (cons "lan_tcvn" "\\\\192.168.1.199\\docker\\kho-font")
@@ -300,8 +300,16 @@
       (t (setq out (cons c out)))))
   (if bad
     (cons cps nil)
-    (cons (mapcar '(lambda (c) (if upper (cv:up c) c)) (reverse out))
-          chg)))
+    (cv:apply-upper (reverse out) upper chg)))
+
+;; Font chu hoa (.VnTimeH, vntimeh.shx...) hien MOI chu cai in hoa, ke ca chu thuong ASCII ("odt/55" hien ODT/55):
+;; doi sang font thuong phai viet hoa that su de giu nguyen cach trinh bay
+(defun cv:apply-upper (cps upper chg / up)
+  (if upper
+    (progn
+      (setq up (mapcar 'cv:up cps))
+      (cons up (or chg (not (equal up cps)))))
+    (cons cps chg)))
 
 (defun cv:conv-vni (cps upper / bl out b nx m chg bad)
   (setq bl nil)
@@ -320,17 +328,40 @@
           ((and (>= b 128) (setq m (assoc b *cv-vni-single-all*)))
            (setq out (cons (cdr m) out) bl (cdr bl) chg T))
           (t (setq out (cons b out) bl (cdr bl)))))
-      (cons (mapcar '(lambda (c) (if upper (cv:up c) c)) (reverse out)) chg))))
+      (cv:apply-upper (reverse out) upper chg))))
 
 ;; chuoi thuan van ban -> chuoi moi hoac nil neu khong doi
-(defun cv:conv-text (s kind upper / r)
+(defun cv:digitp (c) (and c (>= c 48) (<= c 57)))
+;; ky hieu dac biet cua font VN cu: dau ` = duong kinh (Ø) -> %%c ; "10A200" (chu A giua 2 so, thep) hien thanh "a" -> a
+(defun cv:syms (cps / out prev nxt rest chg c)
+  (setq rest cps prev nil)
+  (while rest
+    (setq c (car rest) nxt (cadr rest))
+    (cond
+      ((= c 96) (setq out (cons 99 (cons 37 (cons 37 out))) chg T))
+      ((and (= c 65) (cv:digitp prev) (cv:digitp nxt)) (setq out (cons 97 out) chg T))
+      (t (setq out (cons c out))))
+    (setq prev c rest (cdr rest)))
+  (cons (reverse out) chg))
+
+(defun cv:conv-text (s kind upper / r sy)
   (if (and s (> (strlen s) 0))
     (progn
       (setq r (if (= kind "VNI")
                 (cv:conv-vni (cv:decode s) upper)
                 (cv:conv-tcvn (cv:decode s) upper)))
+      (if (and (car r) (null upper))                ; font chu hoa thi A van la A
+        (progn (setq sy (cv:syms (car r)))
+               (if (cdr sy) (setq r (cons (car sy) T)))))
+      (if (and (car r) upper)
+        (progn (setq sy (cv:syms-up (car r)))
+               (if (cdr sy) (setq r (cons (car sy) T)))))
       (if (cdr r) (cv:encode (car r)) nil))
     nil))
+(defun cv:syms-up (cps / out chg c)               ; font chu hoa: chi doi ` -> %%C
+  (foreach c cps
+    (if (= c 96) (setq out (cons 67 (cons 37 (cons 37 out))) chg T) (setq out (cons c out))))
+  (cons (reverse out) chg))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 4. NHAN DIEN FONT CU VA TIM FONT UNICODE GAN GIONG
@@ -371,10 +402,11 @@
   (cond
     ((setq hit (assoc (strcase old) *cv-fontmap-user*)) (cdr hit))
     ((setq hit (assoc u *cv-fontmap-user*)) (cdr hit))
-    ((wcmatch u "*NARROW*,*COND*,*NARR*") "Arial Narrow")
+    ((wcmatch u "*NARROW*,*COND*,*NARR*") (if (cv:opt "narrow") "Arial Narrow" "Arial"))   ; Arial Narrow ban cu thieu chu Viet co dau nang: mac dinh dung Arial
     ((wcmatch u "*COUR*,*MONO*,*TYPEWR*,*CONSOLE*") "Courier New")
     ((wcmatch u "*BLACK*,*HEAVY*,*IMPACT*") "Arial Black")
     ((wcmatch u "*SCRIPT*,*HAND*,*CALLIG*,*BRUSH*") "Segoe Script")
+    ((and (wcmatch (strcase old) "*.SHX") (wcmatch u "*TIME*,*TMS*,*ROMAN*,*SERIF*,*SIMLI*,*AVANT*,*HELVET*")) "Arial")   ; goc SHX manh: Arial (du glyph tieng Viet) + giu he so rong cua style
     ((wcmatch u "*TIME*,*TMS*,*ROMAN*,*SERIF*,*BOOK*,*CENTURY*,*PALAT*,*GARAMOND*,*SCHOOL*,*SOUVEN*,*BODONI*,*CLARENDON*,*CAMBRIA*") "Times New Roman")
     (t "Arial")))
 
@@ -770,10 +802,13 @@
         nil))))
 
 ;;; ---------------------------------------------------------------------------
-;;; 9. CHUC NANG 2: CHUAN HOA LAYER (TIEN TO TK268_)
+;;; 9. CHUC NANG 2: CHUAN HOA LAYER (HAU TO -TK268)
 ;;; ---------------------------------------------------------------------------
-(defun cv:layer-plan ( / r nm pre out new)
-  (setq pre (strcase (cv:cfg "prefix")) out nil)
+(defun cv:ends-with (nm suf / ln ls)
+  (setq ln (strlen nm) ls (strlen suf))
+  (and (>= ln ls) (= (strcase (substr nm (1+ (- ln ls)))) (strcase suf))))
+(defun cv:layer-plan ( / r nm suf out)
+  (setq suf (cv:cfg "suffix") out nil)
   (setq r (tblnext "LAYER" T))
   (while r
     (setq nm (cdr (assoc 2 r)))
@@ -782,19 +817,18 @@
        (setq out (cons (list nm nm "giu nguyen (layer he thong)") out)))
       ((vl-string-search "|" nm)
        (setq out (cons (list nm nm "layer cua xref") out)))
-      ((= (substr (strcase nm) 1 (strlen pre)) pre)
+      ((or (cv:ends-with nm suf) (= (substr (strcase nm) 1 6) "TK268_"))   ; da co hau to (hoac tien to kieu cu)
        (setq out (cons (list nm nm "da co tien to") out)))
-      ((tblsearch "LAYER" (strcat (cv:cfg "prefix") nm))
+      ((tblsearch "LAYER" (strcat nm suf))
        (setq out (cons (list nm nm "trung ten - khong doi") out)))
-      (t (setq out (cons (list nm (strcat (cv:cfg "prefix") nm) "se doi") out))))
+      (t (setq out (cons (list nm (strcat nm suf) "se doi") out))))
     (setq r (tblnext "LAYER")))
   (reverse out))
-
 (defun cv:layer-st (k)
   (cond ((= k "se doi") "sẽ đổi")
         ((wcmatch k "giu nguyen*") "giữ nguyên (layer hệ thống)")
         ((= k "layer cua xref") "layer của xref")
-        ((= k "da co tien to") "đã có tiền tố")
+        ((= k "da co tien to") "đã có hậu tố")
         (t "trùng tên - không đổi")))
 (defun cv:layer-rename (old new / en ed)
   (setq en (tblobjname "LAYER" old))
@@ -891,6 +925,128 @@
   (foreach s lst (if (< (abs (- p s)) 0.02) (setq r s)))
   r)
 
+;; ---- ty le theo vung: moi o luoi quyet dinh ty le rieng tu chinh chieu cao chu cua no ----
+(setq *cv-reg* nil *cv-Nloc* nil *cv-vps* nil *cv-cells* nil *cv-cellG* 40000.0 *cv-regcache* nil)
+(defun cv:scale-list () '(1 2 5 10 12 15 20 25 30 40 45 50 60 75 80 100 120 125 150 200 250 300 400 500 750 1000 2000))
+(defun cv:floor (q / i) (setq i (fix q)) (if (> i q) (1- i) i))
+(defun cv:cell-key (pt) (list (cv:floor (/ (car pt) *cv-cellG*)) (cv:floor (/ (cadr pt) *cv-cellG*))))
+(defun cv:snap-scale (x / best d)          ; gan nhat trong danh sach ty le chuan (sai <6%), khong co -> nil
+  (setq best nil d 1e9)
+  (foreach s (cv:scale-list)
+    (if (and (< (abs (- s x)) d) (< (abs (- s x)) (* 0.06 s))) (setq best s d (abs (- s x)))))
+  (if best (float best) (if (< x 1.0) 1.0 nil)))
+(defun cv:hit-count (hs s / n r)
+  (setq n 0)
+  (foreach h hs
+    (setq r (/ h s))
+    (if (vl-some '(lambda (q) (< (abs (- r q)) (* 0.03 q))) '(2.2 2.5 3.0 3.5)) (setq n (1+ n))))
+  n)
+(defun cv:cell-est (hs / n best bs c mode mc hh k tbl)
+  (setq n (length hs))
+  (cond
+    ((< n 3) nil)
+    (t
+      (setq best 0 bs nil)
+      (foreach s (cv:scale-list)
+        (setq c (cv:hit-count hs s))
+        (if (> c best) (setq best c bs s)))
+      (cond
+        ((and bs (>= best 3) (>= best (* 0.25 n))) (float bs))
+        (t
+          (setq tbl nil)
+          (foreach h hs
+            (setq hh (cv:round h 1))
+            (if (assoc hh tbl) (setq tbl (subst (cons hh (1+ (cdr (assoc hh tbl)))) (assoc hh tbl) tbl))
+              (setq tbl (cons (cons hh 1) tbl))))
+          (setq mode (car tbl))
+          (foreach e tbl (if (> (cdr e) (cdr mode)) (setq mode e)))
+          (if (>= (cdr mode) (* 0.3 n))
+            (cv:snap-scale (/ (car mode) 2.5))
+            nil))))))
+(defun cv:grid-add (pt h / k e)
+  (setq k (cv:cell-key pt))
+  (if (setq e (assoc k *cv-cells*))
+    (setq *cv-cells* (subst (cons k (cons h (cdr e))) e *cv-cells*))
+    (setq *cv-cells* (cons (list k h) *cv-cells*))))
+(defun cv:cell-N (k / e c)
+  (cond
+    ((setq c (assoc k *cv-regcache*)) (cdr c))
+    (t
+      (setq e (assoc k *cv-cells*))
+      (setq c (if e (cv:cell-est (cdr e)) nil))
+      (setq *cv-regcache* (cons (cons k c) *cv-regcache*))
+      c)))
+(defun cv:region-N (pt / v k N dx dy nb vals)
+  (cond
+    ((null pt) nil)
+    ((setq v (vl-some '(lambda (r) (if (and (<= (nth 1 r) (car pt) (nth 2 r)) (<= (nth 3 r) (cadr pt) (nth 4 r))) (car r) nil)) *cv-vps*))
+     v)
+    (t
+      (setq k (cv:cell-key pt))
+      (setq N (cv:cell-N k))
+      (if (null N)
+        (progn
+          (setq vals nil)
+          (foreach dx '(-1 0 1)
+            (foreach dy '(-1 0 1)
+              (setq nb (cv:cell-N (list (+ (car k) dx) (+ (cadr k) dy))))
+              (if (and nb (not (member nb vals))) (setq vals (cons nb vals)))))
+          (if (= (length vals) 1) (setq N (car vals)))))
+      N)))
+(defun cv:build-regions ( / ss i ed h hs sorted med n x vp s)
+  (setq *cv-cells* nil *cv-regcache* nil *cv-vps* nil hs nil)
+  (setq ss (ssget "_X" '((0 . "TEXT,MTEXT"))))
+  (if ss
+    (repeat (setq i (sslength ss))
+      (setq i (1- i) ed (entget (ssname ss i)))
+      (if (not (and (assoc 67 ed) (= 1 (cdr (assoc 67 ed)))))
+        (if (and (assoc 40 ed) (assoc 10 ed) (> (cdr (assoc 40 ed)) 1e-9))
+          (progn (setq hs (cons (cdr (assoc 40 ed)) hs))
+                 (cv:grid-add (cdr (assoc 10 ed)) (cdr (assoc 40 ed))))))))
+  (if hs
+    (progn
+      (setq sorted (vl-sort hs '<) n (length sorted) med (nth (/ n 2) sorted))
+      (setq *cv-cellG* (cond ((>= med 10.0) 40000.0) ((>= med 0.1) 400.0) (t 40.0)))
+      (if (cv:opt "cell") (setq *cv-cellG* (float (cv:opt "cell"))))
+      ;; gom lai theo o luoi voi kich thuoc o da chon
+      (setq x *cv-cells* *cv-cells* nil)
+      (setq ss (ssget "_X" '((0 . "TEXT,MTEXT"))))
+      (if ss
+        (repeat (setq i (sslength ss))
+          (setq i (1- i) ed (entget (ssname ss i)))
+          (if (not (and (assoc 67 ed) (= 1 (cdr (assoc 67 ed)))))
+            (if (and (assoc 40 ed) (assoc 10 ed) (> (cdr (assoc 40 ed)) 1e-9))
+              (cv:grid-add (cdr (assoc 10 ed)) (cdr (assoc 40 ed)))))))))
+  ;; cua so viewport trong layout: vung model nam trong viewport lay ty le cua viewport
+  (setq ss (ssget "_X" '((0 . "VIEWPORT"))))
+  (if ss
+    (repeat (setq i (sslength ss))
+      (setq i (1- i) ed (entget (ssname ss i)))
+      (if (and (assoc 69 ed) (> (cdr (assoc 69 ed)) 1) (assoc 45 ed) (assoc 41 ed) (assoc 40 ed)
+               (assoc 12 ed) (> (cdr (assoc 41 ed)) 1e-6))
+        (progn
+          (setq s (cv:std-scale (/ (cdr (assoc 45 ed)) (cdr (assoc 41 ed)))))
+          (setq vp (list (float s)
+                         (- (car (cdr (assoc 12 ed))) (/ (* (cdr (assoc 40 ed)) s) 2.0))
+                         (+ (car (cdr (assoc 12 ed))) (/ (* (cdr (assoc 40 ed)) s) 2.0))
+                         (- (cadr (cdr (assoc 12 ed))) (/ (* (cdr (assoc 41 ed)) s) 2.0))
+                         (+ (cadr (cdr (assoc 12 ed))) (/ (* (cdr (assoc 41 ed)) s) 2.0))))
+          (setq *cv-vps* (cons vp *cv-vps*))))))
+  (setq *cv-reg* T))
+(defun cv:region-report ( / tbl k N e)
+  (setq tbl nil)
+  (foreach c *cv-cells*
+    (setq N (cv:cell-N (car c)))
+    (if N
+      (if (setq e (assoc N tbl))
+        (setq tbl (subst (cons N (+ (cdr e) (length (cdr c)))) e tbl))
+        (setq tbl (cons (cons N (length (cdr c))) tbl)))))
+  (setq tbl (vl-sort tbl '(lambda (a b) (> (cdr a) (cdr b)))))
+  (cv:say (strcat "Tỷ lệ theo vùng: "
+                  (apply 'strcat (mapcar '(lambda (e) (strcat "1:" (rtos (car e) 2 0) " (" (itoa (cdr e)) " chữ)  ")) tbl))
+                  (if (> (cv:cnt "size-skip") 0)
+                      (strcat "| giữ nguyên " (itoa (cv:cnt "size-skip")) " chữ vì không rõ tỷ lệ") ""))))
+
 ;; quy tac co chu: p = co in (mm); tra ve co in moi hoac nil neu giu nguyen
 (defun cv:size-rule (p kind / lo hi)
   (setq lo (cv:opt "lo") hi (cv:opt "hi"))
@@ -911,23 +1067,31 @@
            (t 3.5)))
     (t nil)))
 
-(defun cv:size-entity (en / ed typ h N p kind new str)
+(defun cv:size-entity (en / ed typ h N p kind new str pt)
   (setq ed (entget en) typ (cdr (assoc 0 ed)))
   (cond
     ((member typ '("TEXT" "MTEXT" "ATTRIB" "ATTDEF"))
      (setq h (cdr (assoc 40 ed)))
      (if (and h (> h 1e-9))
        (progn
-         (setq N (if (and (assoc 67 ed) (= 1 (cdr (assoc 67 ed)))) 1.0 (car *cv-N*)))
-         (setq p (/ h N))
-         (setq str (if (= typ "MTEXT") (cv:mtext-get ed) (cdr (assoc 1 ed))))
-         (setq kind (cv:classify ed str))
-         (setq new (cv:size-rule p kind))
-         (if (and new (> (abs (- new p)) 0.005))
+         (setq pt (cdr (assoc 10 ed)))
+         (setq N (cond
+                   ((and (assoc 67 ed) (= 1 (cdr (assoc 67 ed)))) 1.0)
+                   (*cv-Nloc* *cv-Nloc*)
+                   (*cv-reg* (cv:region-N pt))
+                   (t (car *cv-N*))))
+         (if (null N)
+           (cv:count "size-skip")
            (progn
-             (entmod (subst (cons 40 (cv:round (* new N) 4)) (assoc 40 ed) ed))
-             (cv:count (strcat "size-" kind))
-             (cv:count "size")))))))
+             (setq p (/ h N))
+             (setq str (if (= typ "MTEXT") (cv:mtext-get ed) (cdr (assoc 1 ed))))
+             (setq kind (cv:classify ed str))
+             (setq new (cv:size-rule p kind))
+             (if (and new (> (abs (- new p)) 0.005))
+               (progn
+                 (entmod (subst (cons 40 (cv:round (* new N) 4)) (assoc 40 ed) ed))
+                 (cv:count (strcat "size-" kind))
+                 (cv:count "size")))))))))
   (if (and (= typ "INSERT") (eq 1 (cdr (assoc 66 ed))))
     (progn
       (setq en (entnext en))
@@ -962,17 +1126,35 @@
                   " | kích thước " (itoa (cv:cnt "size-kichthuoc")) ")"
                   (if (> (cv:cnt "dimstyle") 0) (strcat " | dimstyle " (itoa (cv:cnt "dimstyle"))) ""))))
 
+(defun cv:blk-N (nm / ss ed sx rn)       ; ty le cho chu trong dinh nghia block = ty le vung cua INSERT dau tien / he so scale
+  (setq ss (ssget "_X" (list '(0 . "INSERT") (cons 2 nm))))
+  (if ss
+    (progn
+      (setq ed (entget (ssname ss 0)))
+      (setq sx (abs (if (assoc 41 ed) (cdr (assoc 41 ed)) 1.0)))
+      (if (< sx 1e-9) (setq sx 1.0))
+      (setq rn (cv:region-N (cdr (assoc 10 ed))))
+      (if rn (/ rn sx) nil))
+    nil))
+
 (defun cv:do-size-all (blocks / ss i en nm)
   (if (null (cv:dlg-size)) nil
     (progn
       (setq *cv-N* (cv:get-N))
       (if (null *cv-N*) (progn (cv:say "Không có tỷ lệ - bỏ qua chỉnh cỡ chữ.") nil)
         (progn
-          (cv:say (strcat "Tỷ lệ in: 1:" (rtos (car *cv-N*) 2 0) " (" (cdr *cv-N*) ")"))
+          (cv:say (strcat "Tỷ lệ in chung: 1:" (rtos (car *cv-N*) 2 0) " (" (cdr *cv-N*) ")"))
+          (setq *cv-reg* nil *cv-Nloc* nil)
+          (if (not (cv:opt "scale")) (cv:build-regions))   ; tu nhap ty le thi dung dung ty le do cho ca ban ve
           (setq ss (ssget "_X" '((0 . "TEXT,MTEXT,ATTDEF,INSERT"))))
           (if ss (repeat (setq i (sslength ss)) (setq i (1- i)) (cv:size-entity (ssname ss i))))
           (if blocks
-            (foreach nm (cv:block-list) (cv:each-in-block nm 'cv:size-entity)))
+            (foreach nm (cv:block-list)
+              (setq *cv-Nloc* (if *cv-reg* (cv:blk-N nm) (car *cv-N*)))
+              (if *cv-Nloc* (cv:each-in-block nm 'cv:size-entity) (cv:count "size-skip"))
+              (setq *cv-Nloc* nil)))
+          (if *cv-reg* (cv:region-report))
+          (setq *cv-reg* nil)
           (if (cv:opt "dims") (cv:fix-dimstyles (car *cv-N*)))
           (if (cv:ask-xref) (cv:xref-run '("size")))
           (cv:size-report)
@@ -991,6 +1173,7 @@
       (if (null *cv-N*) nil
         (progn
           (cv:say (strcat "Tỷ lệ in: 1:" (rtos (car *cv-N*) 2 0) " (" (cdr *cv-N*) ")"))
+          (setq *cv-reg* nil *cv-Nloc* (car *cv-N*))
           (if (cv:oc-p)
             (progn
               (setq ss (ssget "_I"))        ; OpenCAD: dung vung da chon san truoc khi go 268CV
@@ -1025,6 +1208,7 @@
                   ((= typ "DIMENSION") (cv:count "dim-skip"))))
               (if (> (cv:cnt "dim-skip") 0)
                 (cv:say (strcat "Lưu ý: " (itoa (cv:cnt "dim-skip")) " dimension trong vùng không chỉnh riêng được - dùng nút 3 (chỉnh theo dimstyle).")))
+              (setq *cv-Nloc* nil)
               (cv:size-report)
               (cv:regen)
               T)))))))
@@ -1101,7 +1285,7 @@
           (cv:say (strcat "Không sửa được xref " (cadr x) ": phần mềm này không hỗ trợ ObjectDBX (chỉ AutoCAD)."))
           (progn
             (setq sty (if (member "font" acts) (cv:dbx-styles dbx) nil))
-            (setq pre (cv:cfg "prefix"))
+            (setq pre (cv:cfg "suffix"))
             (vlax-for blk (vla-get-blocks dbx)
               (if (/= (substr (vla-get-name blk) 1 1) "*")
                 (vlax-for o blk (cv:dbx-text o sty acts))
@@ -1113,9 +1297,9 @@
               (vlax-for l (vla-get-layers dbx)
                 (setq ok (vla-get-name l))
                 (if (and (/= (strcase ok) "0") (/= (strcase ok) "DEFPOINTS")
-                         (/= (substr (strcase ok) 1 (strlen pre)) (strcase pre))
+                         (not (cv:ends-with ok pre))
                          (not (vl-string-search "|" ok)))
-                  (vl-catch-all-apply 'vla-put-name (list l (strcat pre ok))))))
+                  (vl-catch-all-apply 'vla-put-name (list l (strcat ok pre))))))
             (if (vl-catch-all-error-p (vl-catch-all-apply 'vla-saveas (list dbx path)))
               (cv:say (strcat "Không lưu được xref " path))
               (cv:say (strcat "Đã sửa xref: " path)))
@@ -1380,9 +1564,9 @@
       (list
         (strcat "cv_main : dialog { label = " (cv:dcl-q (strcat "268CV - Chuẩn hóa bản vẽ ver" *cv-ver*)) ";")
         (strcat "  : text { label = " (cv:dcl-q "Chọn một hoặc nhiều chức năng rồi bấm Xử lý:") "; }")
-        (strcat "  : toggle { key = \"t1\"; label = " (cv:dcl-q "1. Đổi font TCVN3/VNI → Unicode") "; }")
-        (strcat "  : toggle { key = \"t2\"; label = " (cv:dcl-q "2. Chuẩn hóa layer (tiền tố TK268_)") "; }")
-        (strcat "  : toggle { key = \"t3\"; label = " (cv:dcl-q "3. Chỉnh cỡ chữ — cả bản vẽ") "; }")
+        (strcat "  : toggle { key = \"t1\"; label = " (cv:dcl-q "1. Đổi font TCVN3/VNI → Unicode") "; value = \"1\"; }")
+        (strcat "  : toggle { key = \"t2\"; label = " (cv:dcl-q "2. Chuẩn hóa layer (hậu tố -TK268)") "; value = \"1\"; }")
+        (strcat "  : toggle { key = \"t3\"; label = " (cv:dcl-q "3. Chỉnh cỡ chữ — cả bản vẽ") "; value = \"1\"; }")
         (strcat "  : toggle { key = \"t4\"; label = " (cv:dcl-q "4. Chỉnh cỡ chữ — theo vùng chọn") "; }")
         (strcat "  : toggle { key = \"t5\"; label = " (cv:dcl-q "5. Làm sạch bản vẽ (lệnh PU / PURGE)") "; value = \"1\"; }")
         (if (cv:oc-p) "" (strcat "  : toggle { key = \"t6\"; label = " (cv:dcl-q "6. Cấu hình và đường dẫn") "; }"))
@@ -1519,7 +1703,7 @@
     (princ (cv:t (strcat "\n  LAN      " (cv:cfg "lan_tcvn"))))
     (princ (cv:t (strcat "\n  Internet " (cv:cfg "wan_url"))))
     (foreach e (cv:split (cv:cfg "extra") ";") (if (/= (cv:trim e) "") (princ (cv:t (strcat "\n  Thêm     " e)))))
-    (princ (cv:t (strcat "\n  Tiền tố layer: " (cv:cfg "prefix"))))
+    (princ (cv:t (strcat "\n  Hậu tố layer: " (cv:cfg "suffix"))))
     (initget "Duongdan Matkhau Xong")
     (setq a (getkword (cv:t "\nChọn [Duongdan (thêm đường dẫn font)/Matkhau (mật khẩu ngoài LAN)/Xong] <Xong>: ")))
     (if (null a) (setq a "Xong"))
@@ -1556,7 +1740,7 @@
            (add_list (strcat "LAN      " (cv:cfg "lan_tcvn")))
            (add_list (strcat "Internet " (cv:cfg "wan_url")))
            (foreach e (cv:split (cv:cfg "extra") ";") (if (/= (cv:trim e) "") (add_list (strcat "Thêm     " e))))
-           (add_list (strcat "Tiền tố layer: " (cv:cfg "prefix")))
+           (add_list (strcat "Hậu tố layer: " (cv:cfg "suffix")))
            (add_list (strcat "Cỡ chữ in (mm): tối thiểu " (cv:fmt (cv:opt "min")) " | 3,5: " (cv:fmt (cv:opt "lo")) "–" (cv:fmt (cv:opt "hi")) " | tiêu đề từ " (cv:fmt (cv:opt "title"))))
            (end_list)
            (action_tile "b_add" "(done_dialog 2)")
